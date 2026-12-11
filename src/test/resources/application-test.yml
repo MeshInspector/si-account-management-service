@@ -1,0 +1,36 @@
+micronaut:
+  application:
+    name: account-management-test
+  security:
+    enabled: false
+  metrics:
+    enabled: false
+    export:
+      cloudwatch:
+        enabled: false
+  logger:
+    levels:
+      io.micronaut.http.client: DEBUG
+      io.micronaut.http.server: DEBUG
+      com.adalisk.services: DEBUG
+      io.micronaut.data.jdbc: DEBUG
+      org.testcontainers: DEBUG
+
+datasources:
+  default:
+    enabled: false
+
+aws:
+  region: us-east-1
+  access-key: test
+  secret-key: test
+
+dynamodb:
+  endpoint: ${DYNAMODB_ENDPOINT:`http://127.0.0.1:9000`}
+  invitations-table-name: ${DYNAMODB_INVITATIONS_TABLE_NAME:`invitations-test`}
+
+cognito:
+  user-pool-id: test-pool
+
+application:
+  api-token: test-api-token-12345

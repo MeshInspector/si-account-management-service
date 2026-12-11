@@ -1,0 +1,127 @@
+logger:
+  levels:
+    io.micronaut.security: DEBUG
+    io.micronaut.data.query: OFF
+
+datasources:
+  default:
+    enabled: false
+
+micronaut:
+  application:
+    name: account-management-service
+  server:
+    default-content-type: application/json
+    cors:
+      enabled: true
+      configurations:
+        web:
+          allowed-origins:
+            - https://local.portal.io:3000
+            - https://localhost:3000
+          allowed-methods: [ GET, POST, PUT, PATCH, DELETE, OPTIONS ]
+          allowed-headers: [ Authorization, Content-Type, X-Requested-With, Accept, Origin ]
+  metrics:
+    enabled: true
+    export:
+      cloudwatch:
+        enabled: true
+  router:
+    static-resources:
+      ams-docs-public-res:
+        paths: classpath:META-INF/swagger/views/swagger-ui/res
+        mapping: /ams-docs/public/res/**
+      ams-docs-public-spec:
+        paths: classpath:META-INF/swagger
+        mapping: /ams-docs/public/swagger/**
+      ams-docs-public:
+        paths: classpath:META-INF/swagger/views/swagger-ui/public
+        mapping: /ams-docs/public/**
+      ams-docs-private-res:
+        paths: classpath:META-INF/swagger/views/swagger-ui/res
+        mapping: /ams-docs/private/res/**
+      ams-docs-private-spec:
+        paths: classpath:META-INF/swagger
+        mapping: /ams-docs/private/swagger/**
+      ams-docs-private:
+        paths: classpath:META-INF/swagger/views/swagger-ui/private
+        mapping: /ams-docs/private/**
+  security:
+    authentication: bearer
+    oauth2:
+      enabled: false
+    endpoints:
+      login:
+        enabled: false
+      logout:
+        enabled: false
+    token:
+      propagation:
+        enabled: true
+        header:
+          header-name: "Authorization"
+          enabled: true
+        service-id-regex: "cloud-api"
+    intercept-url-map:
+      - access: isAnonymous()
+        pattern: /ams-docs/**
+  http:
+    services:
+      cloud-api:
+        urls:
+          - ${CLOUD_API_URL:`http://127.0.0.1:8000`}
+      billing-api:
+        urls:
+          - ${CLOUD_API_URL:`http://127.0.0.1:8000`}
+      users-api:
+        urls:
+          - ${CLOUD_API_URL:`http://127.0.0.1:8000`}
+  data:
+    pageable:
+      default-page-size: 10
+      max-page-size: 100
+  serde:
+    serialization:
+      inclusion: ALWAYS
+
+application:
+  api-token: ${API_TOKEN}
+  metadata:
+    service-name: ${NEW_RELIC_APP_NAME:ams-api}
+    service-version: "1.0.0"
+    environment: ${ENVIRONMENT:local}
+    host: ${HOST_INSTANCE_ID:unknown-host}
+
+dynamodb:
+  invitations-table-name: ${DYNAMODB_INVITATIONS_TABLE_NAME:invitations}
+  idp-config-table-name: ${DYNAMODB_IDP_CONFIG_TABLE_NAME:idp-config-table}
+  account-keys-config-table-name: ${DYNAMODB_ACCOUNT_KEYS_CONFIG_TABLE_NAME:account-keys-config-table-dev}
+  account-region-table-name: ${DYNAMODB_ACCOUNT_REGION_TABLE_NAME:account-region}
+  region-settings-table-name: ${DYNAMODB_REGION_SETTINGS_TABLE_NAME:region-settings}
+
+regions:
+  default-region: ${DEFAULT_REGION:us-east-1}
+
+invitations:
+  expires-in-days: ${INVITATIONS_EXPIRES_IN_DAYS:7}
+  email-from: ${INVITATIONS_EMAIL_FROM:`no-reply@dev.example.com`}
+  base-url: ${INVITATIONS_BASE_URL:`https://local.portal.io:3000`}
+  portal-url: ${INVITATIONS_PORTAL_URL:`https://local.portal.io:3000`}
+
+aws:
+  region: ${AWS_REGION:us-east-1}
+
+cognito:
+  user-pool-id: ${COGNITO_USER_POOL_ID:`us-east-1_XXXXXXXXX`}
+  refresh-token-validity-days: ${COGNITO_REFRESH_TOKEN_VALIDITY_DAYS:90}
+
+external-idp:
+  alternate-viewer-url-account-uids: ${ALTERNATE_VIEWER_URL_ACCOUNT_UIDS:``}
+  default-provider: ${EXTERNAL_IDP_DEFAULT_PROVIDER:COGNITO}
+
+keycloak:
+  base-url: ${KEYCLOAK_BASE_URL:}
+  realm: ${KEYCLOAK_REALM:main}
+  ams-client-id: ${KEYCLOAK_AMS_CLIENT_ID:si-ams}
+  ams-client-secret: ${KEYCLOAK_AMS_CLIENT_SECRET:}
+  embed-web-origins: ${KEYCLOAK_EMBED_WEB_ORIGINS:}
