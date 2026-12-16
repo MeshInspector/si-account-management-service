@@ -57,7 +57,6 @@ class InvitationsControllerTest(
     private val cloudApiClient: CloudApiClient,
     private val usersApiClient: UsersApiClient,
     private val emailService: EmailService,
-    @Property(name = "invitations.base-url") private val baseUrl: String,
     @Property(name = "invitations.portal-url") private val portalUrl: String,
 ) : StringSpec() {
 
@@ -277,47 +276,23 @@ class InvitationsControllerTest(
             response.status shouldBe HttpStatus.CREATED
         }
 
-        "should include redirectTo in invitation link when provided" {
-            val redirectTo = "https://example.com/welcome?from=invite&lang=en"
-            val encodedRedirectTo = URLEncoder.encode(redirectTo, StandardCharsets.UTF_8)
-            val createRequest = CreateInvitationRequestDto(
-                email = "redirect@example.com",
-                redirectTo = redirectTo
-            )
-
-            val request = HttpRequest.POST("/v1/invitations", createRequest)
-            val response = client.toBlocking().exchange(request, InvitationResponseDto::class.java)
-
-            response.status shouldBe HttpStatus.CREATED
-            response.body() shouldNotBe null
-
-            coVerify(exactly = 1) {
-                emailService.sendEmail(
-                    match<SendEmailDto> {
-                        val invitationLink = it.templateParams["invitationLink"]?.toString() ?: ""
-                        invitationLink.contains("callback_url=$encodedRedirectTo")
-                    }
-                )
-            }
-        }
-
-        "should send a single invitation link built from the base url" {
+        "should send a new user to the portal invitation page with sign-up params" {
             val email = "single-link@example.com"
             val encodedEmail = URLEncoder.encode(email, StandardCharsets.UTF_8)
-            val createRequest = CreateInvitationRequestDto(email = email)
+            val createRequest = CreateInvitationRequestDto(email = email, redirectTo = "https://example.com/welcome")
 
             val request = HttpRequest.POST("/v1/invitations", createRequest)
             val response = client.toBlocking().exchange(request, InvitationResponseDto::class.java)
 
             response.status shouldBe HttpStatus.CREATED
+            val invitation = response.body()!!
 
             coVerify(exactly = 1) {
                 emailService.sendEmail(
                     match<SendEmailDto> {
-                        val link = it.templateParams["invitationLink"] ?: ""
                         it.to == email &&
-                        link.startsWith("$baseUrl?accountUid=") &&
-                        link.contains("email=$encodedEmail") &&
+                        it.templateParams["invitationLink"] ==
+                            "${portalUrl.trimEnd('/')}/invitations/${invitation.uid}?accountUid=${invitation.accountUid}&email=$encodedEmail" &&
                         !it.templateParams.containsKey("loginInvitationLink")
                     }
                 )

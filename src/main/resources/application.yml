@@ -105,7 +105,6 @@ regions:
 invitations:
   expires-in-days: ${INVITATIONS_EXPIRES_IN_DAYS:7}
   email-from: ${INVITATIONS_EMAIL_FROM:`no-reply@dev.example.com`}
-  base-url: ${INVITATIONS_BASE_URL:`https://local.portal.io:3000`}
   portal-url: ${INVITATIONS_PORTAL_URL:`https://local.portal.io:3000`}
 
 aws:

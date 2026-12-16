@@ -243,6 +243,7 @@ class ExternalIdpService(
         if (!userSecurityContext.hasRootPermission()) {
             throw IllegalAccessException("Only a root admin can switch the identity provider of account $accountUid")
         }
+        accessControlService.ensureAccountRegionAccessible(accountUid)
         val idpConfig = idpConfigRepository.findByAccountUid(accountUid)
             ?: throw ObjectNotFoundException("External IdP not found for account: $accountUid")
         val providerName = createProviderName(accountUid)
@@ -359,7 +360,7 @@ class ExternalIdpService(
     private fun viewerUrlFor(accountUid: UUID): String =
         if (alternateViewerUrlAccountUids.contains(accountUid.toString())) "https://mirror-viewer.smileinspector.io" else ""
 
-    private fun resolveAndValidateAccountUid(inputAccountUid: UUID?): UUID {
+    private suspend fun resolveAndValidateAccountUid(inputAccountUid: UUID?): UUID {
         val accountUid = inputAccountUid ?: userSecurityContext.getAccountUid()
 
         if (!accessControlService.canManageExternalIdp(accountUid)) {

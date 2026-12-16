@@ -12,6 +12,7 @@ import io.smileinspector.ams.auth.permission.Permission
 import io.smileinspector.ams.dto.AccountKeyResponseDto
 import io.smileinspector.ams.exception.ObjectNotFoundException
 import io.smileinspector.ams.repository.AccountKeyConfigRepository
+import io.smileinspector.ams.service.AccessControlService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import java.util.UUID
@@ -22,6 +23,7 @@ import java.util.UUID
 open class AccountKeyController(
     private val accountKeyConfigRepository: AccountKeyConfigRepository,
     private val userSecurityContext: UserSecurityContext,
+    private val accessControlService: AccessControlService,
 ) {
 
     @Get
@@ -44,6 +46,7 @@ open class AccountKeyController(
     )
     @Produces(MediaType.APPLICATION_JSON)
     open suspend fun getAccountKeyOfAccount(@PathVariable accountUid: UUID): AccountKeyResponseDto {
+        accessControlService.ensureAccountRegionAccessible(accountUid)
         return findAccountKey(accountUid)
     }
 

@@ -39,7 +39,6 @@ class InvitationsService(
     private val invitationsRepository: InvitationsRepository,
     private val emailService: EmailService,
     @param:Property(name = "invitations.expires-in-days", defaultValue = "7") private val expiresInDays: Int,
-    @param:Property(name = "invitations.base-url") private val baseUrl: String,
     @param:Property(name = "invitations.portal-url") private val portalUrl: String,
     @param:Property(name = "application.api-token") private val apiToken: String,
     private val accessControlService: AccessControlService,
@@ -48,21 +47,15 @@ class InvitationsService(
     private val usersApiClient: UsersApiClient,
 ) {
 
-    private fun buildInvitationLink(
-        accountUid: UUID,
-        accountName: String,
-        email: String,
-        redirectTo: String?
-    ): String {
-        val encodedAccountUid = URLEncoder.encode(accountUid.toString(), StandardCharsets.UTF_8)
-        val encodedAccountName = URLEncoder.encode(accountName, StandardCharsets.UTF_8)
-        val encodedEmail = URLEncoder.encode(email, StandardCharsets.UTF_8)
-        val baseLink = "$baseUrl?accountUid=$encodedAccountUid&accountName=$encodedAccountName&email=$encodedEmail"
-        if (redirectTo.isNullOrBlank()) {
-            return baseLink
+    // accountUid and email make the portal open Keycloak sign-up instead of sign-in
+    private fun buildInvitationLink(invitation: Invitation, isRegisteredUser: Boolean): String {
+        val link = "${portalUrl.trimEnd('/')}/invitations/${invitation.uid}"
+        if (isRegisteredUser) {
+            return link
         }
-        val encodedRedirectTo = URLEncoder.encode(redirectTo, StandardCharsets.UTF_8)
-        return "$baseLink&callback_url=$encodedRedirectTo"
+        val encodedAccountUid = URLEncoder.encode(invitation.accountUid, StandardCharsets.UTF_8)
+        val encodedEmail = URLEncoder.encode(invitation.email, StandardCharsets.UTF_8)
+        return "$link?accountUid=$encodedAccountUid&email=$encodedEmail"
     }
 
     suspend fun createInvitation(createRequest: CreateInvitationRequestDto): Pair<Invitation, Boolean> {
@@ -165,16 +158,7 @@ class InvitationsService(
             invitation.redirectTo = redirectTo ?: invitation.redirectTo
             invitationsRepository.save(invitation)
 
-            val invitationLink = if (isRegisteredUser) {
-                "${portalUrl.trimEnd('/')}/invitations/${invitation.uid}"
-            } else {
-                buildInvitationLink(
-                    accountUid = invitedToAccountUid,
-                    accountName = accountName,
-                    email = email,
-                    redirectTo = invitation.redirectTo
-                )
-            }
+            val invitationLink = buildInvitationLink(invitation, isRegisteredUser)
 
             val params = mapOf(
                 "organizationName" to accountName,

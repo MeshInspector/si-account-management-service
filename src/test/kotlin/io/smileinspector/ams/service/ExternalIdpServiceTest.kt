@@ -47,7 +47,8 @@ private class Fixture(keycloakEnabled: Boolean, defaultProvider: String = "KEYCL
     }
     val repository = mockk<IdpConfigRepository>()
     val accessControl = mockk<AccessControlService> {
-        every { canManageExternalIdp(ACCOUNT_UID) } returns true
+        coEvery { canManageExternalIdp(ACCOUNT_UID) } returns true
+        coEvery { ensureAccountRegionAccessible(any()) } returns Unit
     }
     val accountKeys = mockk<AccountKeyConfigRepository> {
         coEvery { existsForAccount(any()) } returns true

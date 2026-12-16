@@ -12,6 +12,7 @@ import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.retry.annotation.Retryable
 import io.smileinspector.ams.client.dto.AccountDto
 import io.smileinspector.ams.client.dto.PermissionsResponseDto
+import io.smileinspector.ams.client.dto.RegionRestrictedAccountsDto
 import io.smileinspector.ams.client.dto.RoleListResponseDto
 import io.smileinspector.ams.client.dto.UserExistsRequestDto
 import io.smileinspector.ams.client.dto.UserExistsResponseDto
@@ -34,6 +35,9 @@ interface CloudApiClient {
 
     @Get(value = "/v1/accounts/{accountUid}/roles")
     suspend fun fetchAccountRoles(@PathVariable accountUid: UUID, @QueryValue size: Int): RoleListResponseDto
+
+    @Get(value = "/v1/accounts/region-restricted")
+    suspend fun getRegionRestrictedAccounts(): RegionRestrictedAccountsDto
 
     @Post(value = "/v1/users/exists-by-email")
     suspend fun existsByEmail(@Body userExistsRequestDto: UserExistsRequestDto): UserExistsResponseDto

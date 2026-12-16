@@ -8,7 +8,9 @@ import io.smileinspector.ams.client.CloudApiClient
 import io.smileinspector.ams.client.dto.AccountDto
 import io.smileinspector.ams.entity.Invitation
 import io.smileinspector.ams.entity.InvitationStatus
+import io.smileinspector.ams.region.RegionRestrictedAccountsProvider
 import jakarta.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import java.util.UUID
 
 private val logger = KotlinLogging.logger {}
@@ -17,13 +19,38 @@ private val logger = KotlinLogging.logger {}
 open class AccessControlService(
     private val userSecurityContext: UserSecurityContext,
     private val cloudApiClient: CloudApiClient,
+    private val regionRestrictedAccountsProvider: RegionRestrictedAccountsProvider,
 ) {
+
+    open suspend fun canAccessAccountRegion(accountUid: UUID): Boolean {
+        if (!userSecurityContext.isRegionRestricted()) return true
+        if (accountUid == userSecurityContext.getAccountUid()) return true
+        val restrictedAccountUids = try {
+            regionRestrictedAccountsProvider.get()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.warn(e) { "Region restricted accounts are unavailable, denying access" }
+            throw IllegalAccessException("Account regions cannot be verified")
+        }
+        return accountUid !in restrictedAccountUids
+    }
+
+    open suspend fun ensureAccountRegionAccessible(accountUid: UUID) {
+        if (!canAccessAccountRegion(accountUid)) {
+            logger.warn { "Region restricted user ${userSecurityContext.getCurrentUserUid()} attempted to access account $accountUid" }
+            throw IllegalAccessException("Access to account $accountUid is restricted by region")
+        }
+    }
+
+    private suspend fun hasRootAccessTo(accountUid: UUID): Boolean =
+        userSecurityContext.hasRootPermission() && canAccessAccountRegion(accountUid)
 
     open suspend fun canManageInvitations(accountUid: UUID): Boolean =
         canManageAccount(accountUid) || findManageableSubAccount(accountUid) != null
 
     open suspend fun canManageAccountRegions(accountUid: UUID): Boolean =
-        userSecurityContext.hasRootPermission() ||
+        hasRootAccessTo(accountUid) ||
             userSecurityContext.hasPermission(Permission.MANAGE_REGIONS) &&
             (canManageAccount(accountUid) || findManageableSubAccount(accountUid) != null)
 
@@ -39,16 +66,16 @@ open class AccessControlService(
         return account.takeIf { it.parentAccountUid == userSecurityContext.getAccountUid() }
     }
 
-    open fun canManageExternalIdp(accountUid: UUID): Boolean {
+    open suspend fun canManageExternalIdp(accountUid: UUID): Boolean {
         val currentAccountUid = userSecurityContext.getAccountUid()
         val hasManageIdpPermission = userSecurityContext.hasPermission(Permission.MANAGE_EXTERNAL_IDP)
-        val hasRootPermission = userSecurityContext.hasRootPermission()
+        val hasRootPermission = hasRootAccessTo(accountUid)
         return (currentAccountUid == accountUid && hasManageIdpPermission) || hasRootPermission
     }
 
-    open fun canManageAccount(accountUid: UUID): Boolean {
+    open suspend fun canManageAccount(accountUid: UUID): Boolean {
         val currentAccountUid = userSecurityContext.getAccountUid()
-        val hasRootPermission = userSecurityContext.hasRootPermission()
+        val hasRootPermission = hasRootAccessTo(accountUid)
         val hasAccountAdminPermission = userSecurityContext.hasPermission(Permission.ACCOUNT_ADMIN)
 
         return when {

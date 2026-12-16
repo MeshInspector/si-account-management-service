@@ -13,7 +13,8 @@ data class PermissionsResponseDto(
     val username: String,
     val accountUid: UUID,
     val accountName: String,
-    val permissions: List<Permission>
+    val permissions: List<Permission>,
+    val regionRestrictedAccess: Boolean = false,
 ) {
     @Serdeable
     @Introspected
